@@ -7,7 +7,11 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; connect-src https://time.now; base-uri 'none'; form-action 'none'">
 <title>334 時報用の時計</title>
-<link rel="icon" type="image/png" href="../HNSGLogo.png">
+<link rel="icon" type="image/png" href="/HNSGLogo.png">
+<script>
+// GitHub Pages が付ける最後の / をアドレス欄から消す
+if (location.protocol !== 'file:' && location.pathname.endsWith('/334/')) history.replaceState(null, '', '/334' + location.search + location.hash);
+</script>
 <style>
 :root {
   color-scheme: light dark;
