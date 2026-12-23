@@ -6,7 +6,7 @@
 <meta name="google" content="notranslate">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; connect-src https://time.now; base-uri 'none'; form-action 'none'">
-<title>334 時報用の時計</title>
+<title>時報</title>
 <link rel="icon" type="image/png" href="/HNSGLogo.png">
 <script>
 // GitHub Pages が付ける最後の / をアドレス欄から消す
@@ -31,6 +31,9 @@ body {
   font-family: -apple-system, system-ui, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif;
   font-size: 15px; line-height: 1.5; font-variant-numeric: tabular-nums;
 }
+/* 文字の上をクリックしても、文字カーソルや選択が出ないようにする（入力欄だけ別） */
+body { cursor: default; caret-color: transparent; -webkit-user-select: none; user-select: none; }
+input[type="number"], input[type="datetime-local"] { cursor: text; caret-color: auto; -webkit-user-select: text; user-select: text; }
 main { max-width: 640px; margin: 0 auto; padding: 16px; }
 .card { background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 12px; }
 .muted { color: var(--muted); }
@@ -38,7 +41,14 @@ main { max-width: 640px; margin: 0 auto; padding: 16px; }
 
 h1 { margin: 0; font-size: clamp(2.5rem, 13.4vw, 5.6rem); font-weight: 600; line-height: 1.1; white-space: nowrap; text-align: center; }
 .d { display: inline-block; width: .58em; text-align: center; }
-.count { text-align: center; margin: 6px 0 0; }
+/* 時計の右下の角に小さく置く */
+.clock { position: relative; padding-block: 24px; }
+.voice {
+  position: absolute; right: 0; bottom: 0; padding: 6px 14px 8px;
+  font-size: 11px; line-height: 1; white-space: nowrap;
+  color: var(--muted); text-decoration: none;
+}
+.count { text-align: center; margin: 12px 0 0; }
 .count strong { font-size: 1.25rem; font-weight: 600; }
 
 .gauge + .gauge { margin-top: 10px; }
@@ -58,7 +68,10 @@ select, input[type="datetime-local"], input[type="number"], button {
 }
 select, input[type="datetime-local"] { width: 100%; min-width: 0; font-size: 16px; }
 button { flex: none; cursor: pointer; }
-:is(select, input, button, summary):focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+#metro { min-height: 34px; margin-right: auto; font-size: 14px; }
+#metro[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+select:focus, input[type="number"]:focus, input[type="datetime-local"]:focus { outline: none; border-color: var(--muted); }
+:is(input[type="range"], button, summary, a):focus-visible { outline: 1px solid var(--muted); outline-offset: 2px; }
 .text { margin-top: 12px; }
 .text strong { font-weight: 600; overflow-wrap: anywhere; }
 #custom { margin-top: 12px; }
@@ -73,9 +86,9 @@ details button { font-size: 12px; min-height: 32px; }
 </head>
 <body>
 <main>
-  <section class="card">
+  <section class="card clock">
     <h1 id="clock"></h1>
-    <p class="count"><span class="muted" id="count-label">押すまで</span> <strong id="count"></strong></p>
+    <a class="voice" id="voice" href="https://www.youtube.com/shorts/NY4Uyq1QPQo" target="_blank" rel="noopener"></a>
   </section>
 
   <section class="card" aria-label="秒のゲージ">
@@ -88,13 +101,14 @@ details button { font-size: 12px; min-height: 32px; }
       <progress id="ten" max="10" value="0" aria-label="10秒の進み"></progress>
     </div>
     <div class="gauge">
-      <div class="row"><span>1秒</span><span id="second-label"></span></div>
+      <div class="row"><span>1秒</span><button type="button" id="metro" aria-pressed="false">♪ 音を鳴らす</button><span id="second-label"></span></div>
       <progress id="second" max="1000" value="0" aria-label="1秒の進み"></progress>
     </div>
+    <p class="count"><span class="muted" id="count-label">あと</span> <strong id="count"></strong></p>
   </section>
 
   <section class="card lag">
-    <div class="row"><label for="lag-num">投稿ラグ</label><span class="lag-num"><input id="lag-num" type="number" inputmode="numeric" min="0" max="5000" step="1" value="150"> ms</span></div>
+    <div class="row"><span>投稿ラグ</span><span class="lag-num"><input id="lag-num" type="number" aria-label="投稿ラグ（ミリ秒、1刻み）" inputmode="numeric" min="0" max="5000" step="1" value="150"> ms</span></div>
     <input id="lag" type="range" min="0" max="600" step="10" value="150" aria-label="投稿ラグ（ミリ秒）">
     <div class="row muted ends"><span>← 投稿が早すぎた</span><span>投稿が遅れた →</span></div>
   </section>
@@ -105,6 +119,7 @@ details button { font-size: 12px; min-height: 32px; }
       <option value="334">3:34　334</option>
       <option value="asa4">4:00　おはよう!朝4時に何してるんだい?</option>
       <option value="hiruho">12:00　ひるほー</option>
+      <option value="nyan">22:22:22.222　にゃーん</option>
       <option value="custom">時刻を自分で決める</option>
     </select>
     <input id="custom" type="datetime-local" step="1" aria-label="狙う時刻" hidden>
@@ -128,7 +143,14 @@ details button { font-size: 12px; min-height: 32px; }
     sharoho: {hour: 0, minute: 0, text: 'しゃろほー'},
     '334': {hour: 3, minute: 34, text: '334'},
     asa4: {hour: 4, minute: 0, text: 'おはよう!朝4時に何してるんだい?'},
-    hiruho: {hour: 12, minute: 0, text: 'ひるほー'}
+    hiruho: {hour: 12, minute: 0, text: 'ひるほー'},
+    nyan: {hour: 22, minute: 22, second: 22, ms: 222, text: 'にゃーん'}
+  };
+  // その時間のあいだ出す文言。0時と12時は同じ
+  const voices = {
+    1: '1時です！', 2: '2時ですよー♪', 3: '3時ですねぇ', 4: '4時になりました！',
+    5: '5時やぁー', 6: '6時でございます！', 7: '7時ですよ', 8: '8時ですよー♪',
+    9: '9時ですねぇ♪', 10: '10時を迎えました！', 11: '11時ですなぁー', 12: '12時です！'
   };
   const pad = (n, w = 2) => String(n).padStart(w, '0');
 
@@ -173,7 +195,8 @@ details button { font-size: 12px; min-height: 32px; }
 
   function nextTime(key, from) {
     const d = new Date(from);
-    d.setHours(presets[key].hour, presets[key].minute, 0, 0);
+    const {hour, minute, second = 0, ms = 0} = presets[key];
+    d.setHours(hour, minute, second, ms);
     if (d.getTime() <= from) d.setDate(d.getDate() + 1);
     return d.getTime();
   }
@@ -267,18 +290,75 @@ details button { font-size: 12px; min-height: 32px; }
     return `${(abs / 1000).toFixed(3)}秒`;
   }
 
+  // メトロノーム：表示中の時計の秒が変わる瞬間に鳴らす。0秒だけ高い音
+  let audio = null, metroTimer = null, nextBeat = 0, beatShift = 0;
+  let beats = [];
+  function audioTimeAt(shownMs) {
+    const wait = shownMs - shownNow();
+    // スピーカーから実際に出る時刻に合わせる
+    const out = audio.getOutputTimestamp ? audio.getOutputTimestamp() : null;
+    if (out && out.contextTime > 0 && Math.abs(performance.now() - out.performanceTime) < 1000) {
+      return out.contextTime + (performance.now() - out.performanceTime + wait) / 1000;
+    }
+    return audio.currentTime + wait / 1000 - (audio.outputLatency || audio.baseLatency || 0);
+  }
+  function dropBeats() {
+    for (const osc of beats) { try { osc.stop(); } catch (_) {} osc.disconnect(); }
+    beats = [];
+    nextBeat = 0;
+  }
+  function scheduleBeats() {
+    if (!audio || audio.state !== 'running') { nextBeat = 0; return; }
+    if (beatShift !== offset + lag) { dropBeats(); beatShift = offset + lag; }
+    const now = shownNow();
+    if (nextBeat < now) nextBeat = Math.ceil((now + 30) / 1000) * 1000;
+    // 裏のタブではタイマーが遅くなるので、先まで予約しておく
+    const ahead = document.hidden ? 2500 : 300;
+    while (nextBeat < now + ahead) {
+      const at = audioTimeAt(nextBeat);
+      if (at > audio.currentTime) {
+        const osc = audio.createOscillator(), gain = audio.createGain();
+        osc.frequency.value = nextBeat % 60000 === 0 ? 1760 : 880;
+        gain.gain.setValueAtTime(0.4, at);
+        gain.gain.exponentialRampToValueAtTime(0.001, at + 0.06);
+        osc.connect(gain).connect(audio.destination);
+        osc.start(at);
+        osc.stop(at + 0.07);
+        osc.onended = () => { beats = beats.filter(b => b !== osc); gain.disconnect(); };
+        beats.push(osc);
+      }
+      nextBeat += 1000;
+    }
+  }
+  $('metro').addEventListener('click', async () => {
+    const on = $('metro').getAttribute('aria-pressed') !== 'true';
+    $('metro').setAttribute('aria-pressed', on);
+    $('metro').textContent = on ? '♪ 音を止める' : '♪ 音を鳴らす';
+    clearInterval(metroTimer);
+    if (!on) { dropBeats(); return; }
+    audio = audio || new AudioContext({latencyHint: 'interactive'});
+    metroTimer = setInterval(scheduleBeats, 50);
+    await audio.resume();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (audio && !document.hidden && $('metro').getAttribute('aria-pressed') === 'true') audio.resume();
+  });
+
   function tick() {
     const now = shownNow();
     const d = new Date(now);
     const sec = d.getSeconds(), ms = d.getMilliseconds(), ten = sec % 10 + ms / 1000;
     put($('clock'), `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(sec)}.${pad(ms, 3)}`);
 
+    const voice = voices[d.getHours() % 12 || 12];
+    if ($('voice').textContent !== voice) $('voice').textContent = voice;
+
     $('minute').value = sec + ms / 1000;
     $('ten').value = ten;
     $('second').value = ms;
     put($('minute-label'), `${pad(sec)}`);
     put($('ten-label'), ten.toFixed(1));
-    put($('second-label'), `あと ${pad(1000 - ms, 3)} ms`);
+    put($('second-label'), `あと ${pad(Math.min(999, 1000 - ms), 3)} ms`);
     $('minute').dataset.phase = sec === 0 && ms < 300 ? 'safe' : sec >= 59 ? 'danger' : sec >= 55 ? 'warn' : '';
     $('ten').dataset.phase = ten >= 9 ? 'warn' : '';
     $('second').dataset.phase = ms >= 950 ? 'danger' : ms >= 750 ? 'warn' : 'safe';
@@ -286,10 +366,12 @@ details button { font-size: 12px; min-height: 32px; }
     const n = new Date(Math.floor(now / 10000) * 10000 + 10000);
     $('practice').textContent = `${pad(n.getHours())}${pad(n.getMinutes())}${pad(n.getSeconds())}`;
 
+    // 自分で決めた時刻を過ぎたときだけ「過ぎました」になり、「あと」は消す
+    $('count-label').hidden = target !== null && target - now < -1000 && $('preset').value === 'custom';
     if (target === null) put($('count'), '--');
     else {
       const left = target - now;
-      put($('count'), left > 0 ? remaining(left) : 'いま！');
+      put($('count'), left > 0 ? remaining(left) : '0秒');
       if (left < -1000) {
         if ($('preset').value !== 'custom') applyPreset();
         else put($('count'), '過ぎました');
